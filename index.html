@@ -1,0 +1,1087 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pictionary Copilot</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            max-width: 600px;
+            width: 100%;
+            padding: 30px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 20px;
+        }
+
+        .logo {
+            display: block;
+            margin: 0 auto 20px;
+            max-width: 150px;
+            height: auto;
+        }
+
+        h2 {
+            color: #555;
+            margin-bottom: 15px;
+        }
+
+        .screen {
+            display: none;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        /* Setup Screen */
+        .input-row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .input-row input {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+
+        .input-row input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: transform 0.1s, box-shadow 0.1s;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+            color: white;
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-small {
+            padding: 8px 16px;
+            font-size: 14px;
+        }
+
+        .btn-large {
+            padding: 20px 40px;
+            font-size: 20px;
+        }
+
+        .section {
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .section:last-of-type {
+            border-bottom: none;
+            margin-bottom: 0;
+        }
+
+        .items-list {
+            margin: 15px 0;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .list-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 14px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            margin-bottom: 8px;
+        }
+
+        .list-item span {
+            font-weight: 500;
+            color: #333;
+        }
+
+        .word-status {
+            font-size: 14px;
+            color: #888;
+            margin-top: 15px;
+        }
+
+        .word-status.success {
+            color: #11998e;
+        }
+
+        .word-status.error {
+            color: #eb3349;
+        }
+
+        .file-upload-btn {
+            display: inline-block;
+            cursor: pointer;
+        }
+
+        .settings-row {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin: 15px 0;
+        }
+
+        .settings-row label {
+            font-weight: 500;
+            color: #555;
+        }
+
+        .settings-row input[type="number"] {
+            width: 80px;
+            padding: 8px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            text-align: center;
+        }
+
+        /* Word Reveal Screen */
+        .word-reveal {
+            text-align: center;
+            padding: 40px 20px;
+        }
+
+        .word-reveal .team-name {
+            font-size: 24px;
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .word-display {
+            font-size: 48px;
+            font-weight: bold;
+            color: #333;
+            padding: 30px;
+            background: #f8f9fa;
+            border-radius: 16px;
+            margin: 30px 0;
+            word-break: break-word;
+        }
+
+        /* Game Screen */
+        .game-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .team-indicator {
+            font-size: 20px;
+            color: #667eea;
+        }
+
+        .timer {
+            font-size: 48px;
+            font-weight: bold;
+            color: #333;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .timer.warning {
+            color: #f45c43;
+            animation: pulse 0.5s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .current-word {
+            font-size: 56px;
+            font-weight: bold;
+            color: #333;
+            text-align: center;
+            padding: 40px 20px;
+            background: linear-gradient(135deg, #667eea20 0%, #764ba220 100%);
+            border-radius: 16px;
+            margin: 30px 0;
+            word-break: break-word;
+        }
+
+        .game-actions {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin: 30px 0;
+        }
+
+        .scoreboard {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+
+        .scoreboard h3 {
+            margin-bottom: 10px;
+            color: #555;
+        }
+
+        .score-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .score-row:last-child {
+            border-bottom: none;
+        }
+
+        .score-row.current {
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        /* Audience View */
+        .audience-timer {
+            font-size: 120px;
+            font-weight: bold;
+            text-align: center;
+            color: #333;
+            margin: 30px 0;
+        }
+
+        .audience-timer.warning {
+            color: #f45c43;
+            animation: pulse 0.5s ease-in-out infinite;
+        }
+
+        .audience-team {
+            font-size: 32px;
+            text-align: center;
+            color: #667eea;
+            margin-bottom: 20px;
+        }
+
+        .audience-scoreboard {
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 12px;
+        }
+
+        .audience-scoreboard h2 {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .audience-score-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 15px 20px;
+            font-size: 24px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .audience-score-row:last-child {
+            border-bottom: none;
+        }
+
+        .audience-score-row.current {
+            font-weight: bold;
+            color: #667eea;
+            background: #f0f0ff;
+            border-radius: 8px;
+        }
+
+        .audience-waiting {
+            text-align: center;
+            padding: 60px 20px;
+            color: #666;
+            font-size: 24px;
+        }
+
+        .audience-status {
+            text-align: center;
+            font-size: 28px;
+            color: #667eea;
+            margin: 20px 0;
+            padding: 20px;
+            background: #f0f0ff;
+            border-radius: 12px;
+        }
+
+        .audience-feedback {
+            text-align: center;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 16px;
+            opacity: 0;
+            transform: scale(0.8);
+            transition: opacity 0.3s, transform 0.3s;
+        }
+
+        .audience-feedback.show {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        .audience-feedback.correct {
+            background: linear-gradient(135deg, #11998e20 0%, #38ef7d40 100%);
+            border: 3px solid #38ef7d;
+        }
+
+        .audience-feedback .feedback-label {
+            font-size: 32px;
+            font-weight: bold;
+            color: #11998e;
+            margin-bottom: 10px;
+        }
+
+        .audience-feedback .feedback-word {
+            font-size: 48px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        /* End Screen */
+        .final-scores {
+            text-align: center;
+        }
+
+        .winner-announcement {
+            font-size: 32px;
+            color: #38ef7d;
+            margin: 20px 0;
+        }
+
+        .final-score-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 15px 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            font-size: 18px;
+        }
+
+        .final-score-item.winner {
+            background: linear-gradient(135deg, #11998e20 0%, #38ef7d20 100%);
+            border: 2px solid #38ef7d;
+        }
+
+        .final-score-item .place {
+            font-weight: bold;
+            color: #667eea;
+            margin-right: 10px;
+        }
+
+        .end-actions {
+            margin-top: 30px;
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+
+        /* Responsive */
+        @media (max-width: 600px) {
+            .container {
+                padding: 20px;
+            }
+
+            .word-display {
+                font-size: 32px;
+                padding: 20px;
+            }
+
+            .current-word {
+                font-size: 36px;
+                padding: 25px 15px;
+            }
+
+            .timer {
+                font-size: 36px;
+            }
+
+            .audience-timer {
+                font-size: 80px;
+            }
+
+            .game-header {
+                flex-direction: column;
+                text-align: center;
+            }
+
+            .btn-large {
+                padding: 15px 30px;
+                font-size: 18px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Setup Screen -->
+        <div id="setupScreen" class="screen active">
+            <img src="logo.png" alt="Pictionary Copilot" class="logo">
+            <h1>Pictionary Copilot</h1>
+
+            <div class="section">
+                <h2>Teams</h2>
+                <div class="input-row">
+                    <input type="text" id="teamNameInput" placeholder="Enter team name" maxlength="20">
+                    <button class="btn btn-primary" onclick="addTeam()">Add</button>
+                </div>
+                <div id="teamsList" class="items-list"></div>
+            </div>
+
+            <div class="section">
+                <h2>Words</h2>
+                <p style="color: #666; margin-bottom: 15px; font-size: 14px;">
+                    Upload a text file with one word per line
+                </p>
+                <label class="file-upload-btn btn btn-primary">
+                    Choose File
+                    <input type="file" id="wordFileInput" accept=".txt" onchange="loadWordsFromFile(event)" style="display: none;">
+                </label>
+                <div id="wordStatus" class="word-status"></div>
+            </div>
+
+            <div class="section">
+                <div class="settings-row">
+                    <label for="roundTime">Round Time (seconds):</label>
+                    <input type="number" id="roundTime" value="60" min="30" max="180">
+                </div>
+            </div>
+
+            <button class="btn btn-success" onclick="startGame()" style="width: 100%; margin-bottom: 15px;">
+                Start Game
+            </button>
+            <button class="btn btn-secondary" onclick="openAudienceView()" style="width: 100%;">
+                Open Audience View
+            </button>
+        </div>
+
+        <!-- Word Reveal Screen -->
+        <div id="wordRevealScreen" class="screen">
+            <div class="word-reveal">
+                <div class="team-name" id="currentTeamName"></div>
+
+                <div class="word-display" id="secretWord"></div>
+
+                <button class="btn btn-success btn-large" onclick="startRound()">
+                    Start Round!
+                </button>
+            </div>
+        </div>
+
+        <!-- Game Screen -->
+        <div id="gameScreen" class="screen">
+            <div class="game-header">
+                <div class="team-indicator">
+                    <strong id="drawingTeamName"></strong>'s turn
+                </div>
+                <div class="timer" id="timer">60</div>
+            </div>
+
+            <div class="current-word" id="wordText"></div>
+
+            <div class="game-actions">
+                <button class="btn btn-success btn-large" onclick="correctGuess()">
+                    Correct!
+                </button>
+                <button class="btn btn-secondary" onclick="skipWord()">
+                    Skip Word
+                </button>
+            </div>
+
+            <div class="game-actions">
+                <button class="btn btn-primary" onclick="endTurn()">
+                    End Round
+                </button>
+                <button class="btn btn-danger" onclick="endGame()">
+                    End Game
+                </button>
+            </div>
+
+            <div class="scoreboard">
+                <h3>Scores</h3>
+                <div id="scoreboardContent"></div>
+            </div>
+        </div>
+
+        <!-- End Screen -->
+        <div id="endScreen" class="screen">
+            <h1>Game Over!</h1>
+            <div class="final-scores">
+                <div class="winner-announcement" id="winnerAnnouncement"></div>
+                <div id="finalScoresList"></div>
+            </div>
+            <div class="end-actions">
+                <button class="btn btn-primary" onclick="playAgain()">Play Again</button>
+                <button class="btn btn-secondary" onclick="newGame()">New Game</button>
+            </div>
+        </div>
+
+        <!-- Audience Screen -->
+        <div id="audienceScreen" class="screen">
+            <img src="logo.png" alt="Pictionary Copilot" class="logo">
+            <h1>Pictionary Copilot</h1>
+            <div id="audienceWaiting" class="audience-waiting">
+                Waiting for game to start...
+            </div>
+            <div id="audienceGame" style="display: none;">
+                <div class="audience-team" id="audienceTeam"></div>
+                <div class="audience-timer" id="audienceTimer">60</div>
+                <div class="audience-feedback" id="audienceFeedback">
+                    <div class="feedback-label">Correct!</div>
+                    <div class="feedback-word" id="audienceFeedbackWord"></div>
+                </div>
+                <div class="audience-scoreboard">
+                    <h2>Scores</h2>
+                    <div id="audienceScores"></div>
+                </div>
+            </div>
+            <div id="audienceEnd" style="display: none;">
+                <div class="final-scores">
+                    <div class="winner-announcement" id="audienceWinner"></div>
+                    <div id="audienceFinalScores"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Check if this is audience view
+        const isAudienceView = new URLSearchParams(window.location.search).get('audience') === 'true';
+
+        // BroadcastChannel for syncing between windows
+        const channel = new BroadcastChannel('pictionary-game');
+
+        // Audio Context for sound effects
+        let audioCtx = null;
+
+        function getAudioContext() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            return audioCtx;
+        }
+
+        function playSound(type) {
+            if (isAudienceView) return; // No sounds on audience view
+            try {
+                const ctx = getAudioContext();
+                const oscillator = ctx.createOscillator();
+                const gainNode = ctx.createGain();
+
+                oscillator.connect(gainNode);
+                gainNode.connect(ctx.destination);
+
+                switch (type) {
+                    case 'correct':
+                        oscillator.frequency.setValueAtTime(523, ctx.currentTime);
+                        oscillator.frequency.setValueAtTime(659, ctx.currentTime + 0.1);
+                        oscillator.frequency.setValueAtTime(784, ctx.currentTime + 0.2);
+                        gainNode.gain.setValueAtTime(0.3, ctx.currentTime);
+                        gainNode.gain.linearRampToValueAtTime(0.01, ctx.currentTime + 0.3);
+                        oscillator.start(ctx.currentTime);
+                        oscillator.stop(ctx.currentTime + 0.3);
+                        break;
+
+                    case 'tick':
+                        oscillator.frequency.setValueAtTime(800, ctx.currentTime);
+                        oscillator.type = 'square';
+                        gainNode.gain.setValueAtTime(0.15, ctx.currentTime);
+                        gainNode.gain.linearRampToValueAtTime(0.01, ctx.currentTime + 0.05);
+                        oscillator.start(ctx.currentTime);
+                        oscillator.stop(ctx.currentTime + 0.05);
+                        break;
+
+                    case 'timeup':
+                        oscillator.frequency.setValueAtTime(200, ctx.currentTime);
+                        oscillator.type = 'sawtooth';
+                        gainNode.gain.setValueAtTime(0.3, ctx.currentTime);
+                        gainNode.gain.linearRampToValueAtTime(0.01, ctx.currentTime + 0.5);
+                        oscillator.start(ctx.currentTime);
+                        oscillator.stop(ctx.currentTime + 0.5);
+                        break;
+
+                    case 'start':
+                        oscillator.frequency.setValueAtTime(440, ctx.currentTime);
+                        oscillator.frequency.setValueAtTime(880, ctx.currentTime + 0.15);
+                        gainNode.gain.setValueAtTime(0.2, ctx.currentTime);
+                        gainNode.gain.linearRampToValueAtTime(0.01, ctx.currentTime + 0.25);
+                        oscillator.start(ctx.currentTime);
+                        oscillator.stop(ctx.currentTime + 0.25);
+                        break;
+
+                    case 'skip':
+                        oscillator.frequency.setValueAtTime(400, ctx.currentTime);
+                        oscillator.frequency.setValueAtTime(300, ctx.currentTime + 0.1);
+                        gainNode.gain.setValueAtTime(0.2, ctx.currentTime);
+                        gainNode.gain.linearRampToValueAtTime(0.01, ctx.currentTime + 0.15);
+                        oscillator.start(ctx.currentTime);
+                        oscillator.stop(ctx.currentTime + 0.15);
+                        break;
+                }
+            } catch (e) {
+                // Audio not supported
+            }
+        }
+
+        // Game State
+        let gameState = {
+            teams: [],
+            words: [],
+            currentTeamIndex: 0,
+            currentWordIndex: 0,
+            roundTime: 60,
+            timeRemaining: 60,
+            timerInterval: null,
+            isPlaying: false
+        };
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            if (isAudienceView) {
+                initAudienceView();
+            } else {
+                document.getElementById('teamNameInput').addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') addTeam();
+                });
+            }
+        });
+
+        // Audience View Functions
+        function initAudienceView() {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById('audienceScreen').classList.add('active');
+
+            channel.onmessage = (event) => {
+                const data = event.data;
+
+                switch (data.type) {
+                    case 'gameStart':
+                    case 'roundStart':
+                        document.getElementById('audienceWaiting').style.display = 'none';
+                        document.getElementById('audienceGame').style.display = 'block';
+                        document.getElementById('audienceEnd').style.display = 'none';
+                        updateAudienceDisplay(data);
+                        break;
+
+                    case 'timerUpdate':
+                        updateAudienceTimer(data.timeRemaining);
+                        break;
+
+                    case 'scoreUpdate':
+                        updateAudienceScores(data.teams, data.currentTeamIndex);
+                        break;
+
+                    case 'correctGuess':
+                        showAudienceFeedback(data.word);
+                        updateAudienceScores(data.teams, data.currentTeamIndex);
+                        break;
+
+                    case 'roundEnd':
+                        document.getElementById('audienceWaiting').style.display = 'none';
+                        document.getElementById('audienceGame').style.display = 'block';
+                        document.getElementById('audienceEnd').style.display = 'none';
+                        document.getElementById('audienceTeam').textContent = data.nextTeam + "'s turn next";
+                        document.getElementById('audienceTimer').textContent = '--';
+                        document.getElementById('audienceTimer').classList.remove('warning');
+                        updateAudienceScores(data.teams, data.currentTeamIndex);
+                        break;
+
+                    case 'gameEnd':
+                        document.getElementById('audienceWaiting').style.display = 'none';
+                        document.getElementById('audienceGame').style.display = 'none';
+                        document.getElementById('audienceEnd').style.display = 'block';
+                        showAudienceEndScreen(data);
+                        break;
+
+                    case 'newGame':
+                        document.getElementById('audienceWaiting').style.display = 'block';
+                        document.getElementById('audienceGame').style.display = 'none';
+                        document.getElementById('audienceEnd').style.display = 'none';
+                        break;
+                }
+            };
+        }
+
+        function updateAudienceDisplay(data) {
+            document.getElementById('audienceTeam').textContent = data.currentTeam + "'s turn";
+            document.getElementById('audienceTimer').textContent = data.timeRemaining;
+            document.getElementById('audienceTimer').classList.toggle('warning', data.timeRemaining <= 10);
+            updateAudienceScores(data.teams, data.currentTeamIndex);
+        }
+
+        function updateAudienceTimer(time) {
+            const timerEl = document.getElementById('audienceTimer');
+            timerEl.textContent = time;
+            timerEl.classList.toggle('warning', time <= 10);
+        }
+
+        function updateAudienceScores(teams, currentTeamIndex) {
+            const container = document.getElementById('audienceScores');
+            container.innerHTML = teams.map((team, i) => `
+                <div class="audience-score-row ${i === currentTeamIndex ? 'current' : ''}">
+                    <span>${team.name}</span>
+                    <span>${team.score} points</span>
+                </div>
+            `).join('');
+        }
+
+        function showAudienceFeedback(word) {
+            const feedback = document.getElementById('audienceFeedback');
+            const wordEl = document.getElementById('audienceFeedbackWord');
+
+            wordEl.textContent = word;
+            feedback.classList.add('show', 'correct');
+
+            setTimeout(() => {
+                feedback.classList.remove('show', 'correct');
+            }, 2500);
+        }
+
+        function showAudienceEndScreen(data) {
+            document.getElementById('audienceWinner').textContent = data.announcement;
+            document.getElementById('audienceFinalScores').innerHTML = data.sortedTeams.map((team, i) => `
+                <div class="final-score-item ${team.score === data.highScore ? 'winner' : ''}">
+                    <span><span class="place">#${i + 1}</span> ${team.name}</span>
+                    <span>${team.score} points</span>
+                </div>
+            `).join('');
+        }
+
+        function openAudienceView() {
+            window.open(window.location.pathname + '?audience=true', 'PictionaryAudience', 'width=800,height=600');
+        }
+
+        // Broadcast state to audience
+        function broadcastState(type, extraData = {}) {
+            channel.postMessage({
+                type,
+                teams: gameState.teams,
+                currentTeamIndex: gameState.currentTeamIndex,
+                currentTeam: gameState.teams[gameState.currentTeamIndex]?.name,
+                timeRemaining: gameState.timeRemaining,
+                ...extraData
+            });
+        }
+
+        // Team Management
+        function addTeam() {
+            const input = document.getElementById('teamNameInput');
+            const name = input.value.trim();
+
+            if (!name) return;
+            if (gameState.teams.length >= 8) {
+                alert('Maximum 8 teams allowed');
+                return;
+            }
+            if (gameState.teams.some(t => t.name.toLowerCase() === name.toLowerCase())) {
+                alert('Team name already exists');
+                return;
+            }
+
+            gameState.teams.push({ name, score: 0 });
+            input.value = '';
+            renderTeamsList();
+        }
+
+        function removeTeam(index) {
+            gameState.teams.splice(index, 1);
+            renderTeamsList();
+        }
+
+        function renderTeamsList() {
+            const list = document.getElementById('teamsList');
+            list.innerHTML = gameState.teams.map((team, i) => `
+                <div class="list-item">
+                    <span>${team.name}</span>
+                    <button class="btn btn-danger btn-small" onclick="removeTeam(${i})">Remove</button>
+                </div>
+            `).join('');
+        }
+
+        // Word Management
+        function loadWordsFromFile(event) {
+            const file = event.target.files[0];
+            const status = document.getElementById('wordStatus');
+
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const content = e.target.result;
+                const words = content
+                    .split(/[\r\n]+/)
+                    .map(w => w.trim().toLowerCase())
+                    .filter(w => w.length > 0);
+
+                // Remove duplicates and shuffle
+                gameState.words = shuffleArray([...new Set(words)]);
+
+                if (gameState.words.length > 0) {
+                    status.textContent = `${gameState.words.length} words loaded and shuffled`;
+                    status.className = 'word-status success';
+                } else {
+                    status.textContent = 'No words found in file';
+                    status.className = 'word-status error';
+                }
+            };
+            reader.onerror = function() {
+                status.textContent = 'Error reading file';
+                status.className = 'word-status error';
+            };
+            reader.readAsText(file);
+        }
+
+        // Game Flow
+        function startGame() {
+            if (gameState.teams.length < 2) {
+                alert('Add at least 2 teams to play');
+                return;
+            }
+            if (gameState.words.length < 5) {
+                alert('Add at least 5 words to play');
+                return;
+            }
+
+            gameState.roundTime = parseInt(document.getElementById('roundTime').value) || 60;
+            gameState.words = shuffleArray([...gameState.words]);
+            gameState.currentWordIndex = 0;
+            gameState.currentTeamIndex = 0;
+            gameState.teams.forEach(t => t.score = 0);
+
+            broadcastState('gameStart');
+            showWordReveal();
+        }
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+        }
+
+        function showWordReveal() {
+            const team = gameState.teams[gameState.currentTeamIndex];
+            document.getElementById('currentTeamName').textContent = team.name + "'s Turn";
+            document.getElementById('secretWord').textContent = gameState.words[gameState.currentWordIndex];
+            showScreen('wordRevealScreen');
+        }
+
+        function startRound() {
+            playSound('start');
+            gameState.timeRemaining = gameState.roundTime;
+            gameState.isPlaying = true;
+
+            const team = gameState.teams[gameState.currentTeamIndex];
+            document.getElementById('drawingTeamName').textContent = team.name;
+            document.getElementById('wordText').textContent = gameState.words[gameState.currentWordIndex];
+
+            updateTimer();
+            updateScoreboard();
+
+            showScreen('gameScreen');
+
+            broadcastState('roundStart');
+
+            gameState.timerInterval = setInterval(() => {
+                gameState.timeRemaining--;
+                updateTimer();
+                broadcastState('timerUpdate');
+
+                if (gameState.timeRemaining <= 10 && gameState.timeRemaining > 0) {
+                    playSound('tick');
+                }
+
+                if (gameState.timeRemaining <= 0) {
+                    playSound('timeup');
+                    endTurn();
+                }
+            }, 1000);
+        }
+
+        function updateTimer() {
+            const timerEl = document.getElementById('timer');
+            timerEl.textContent = gameState.timeRemaining;
+            timerEl.classList.toggle('warning', gameState.timeRemaining <= 10);
+        }
+
+        function updateScoreboard() {
+            const content = document.getElementById('scoreboardContent');
+            content.innerHTML = gameState.teams.map((team, i) => `
+                <div class="score-row ${i === gameState.currentTeamIndex ? 'current' : ''}">
+                    <span>${team.name}</span>
+                    <span>${team.score} points</span>
+                </div>
+            `).join('');
+        }
+
+        function correctGuess() {
+            if (!gameState.isPlaying) return;
+
+            playSound('correct');
+
+            const guessedWord = gameState.words[gameState.currentWordIndex];
+
+            gameState.teams[gameState.currentTeamIndex].score++;
+            updateScoreboard();
+            broadcastState('correctGuess', { word: guessedWord });
+
+            gameState.currentWordIndex++;
+
+            if (gameState.currentWordIndex >= gameState.words.length) {
+                endGame();
+                return;
+            }
+
+            document.getElementById('wordText').textContent = gameState.words[gameState.currentWordIndex];
+        }
+
+        function skipWord() {
+            if (!gameState.isPlaying) return;
+
+            playSound('skip');
+
+            gameState.currentWordIndex++;
+
+            if (gameState.currentWordIndex >= gameState.words.length) {
+                endGame();
+                return;
+            }
+
+            document.getElementById('wordText').textContent = gameState.words[gameState.currentWordIndex];
+        }
+
+        function endTurn() {
+            clearInterval(gameState.timerInterval);
+            gameState.isPlaying = false;
+
+            gameState.currentTeamIndex = (gameState.currentTeamIndex + 1) % gameState.teams.length;
+
+            if (gameState.currentWordIndex >= gameState.words.length) {
+                endGame();
+                return;
+            }
+
+            broadcastState('roundEnd', { nextTeam: gameState.teams[gameState.currentTeamIndex].name });
+            showWordReveal();
+        }
+
+        function endGame() {
+            clearInterval(gameState.timerInterval);
+            gameState.isPlaying = false;
+
+            const sortedTeams = [...gameState.teams].sort((a, b) => b.score - a.score);
+            const highScore = sortedTeams[0].score;
+            const winners = sortedTeams.filter(t => t.score === highScore);
+
+            let announcement;
+            if (winners.length === 1) {
+                announcement = `${winners[0].name} wins!`;
+            } else {
+                announcement = `It's a tie: ${winners.map(w => w.name).join(' & ')}!`;
+            }
+
+            document.getElementById('winnerAnnouncement').textContent = announcement;
+
+            document.getElementById('finalScoresList').innerHTML = sortedTeams.map((team, i) => `
+                <div class="final-score-item ${team.score === highScore ? 'winner' : ''}">
+                    <span><span class="place">#${i + 1}</span> ${team.name}</span>
+                    <span>${team.score} points</span>
+                </div>
+            `).join('');
+
+            broadcastState('gameEnd', { sortedTeams, highScore, announcement });
+            showScreen('endScreen');
+        }
+
+        function playAgain() {
+            gameState.words = shuffleArray([...gameState.words]);
+            gameState.currentWordIndex = 0;
+            gameState.currentTeamIndex = 0;
+            gameState.teams.forEach(t => t.score = 0);
+            broadcastState('gameStart');
+            showWordReveal();
+        }
+
+        function newGame() {
+            gameState.teams = [];
+            gameState.words = [];
+            renderTeamsList();
+            document.getElementById('wordFileInput').value = '';
+            document.getElementById('wordStatus').textContent = '';
+            document.getElementById('wordStatus').className = 'word-status';
+            broadcastState('newGame');
+            showScreen('setupScreen');
+        }
+    </script>
+</body>
+</html>
